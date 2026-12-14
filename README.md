@@ -22,6 +22,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 
 | Command | Who | What it does |
 | --- | --- | --- |
+| `/help [topic]` | Everyone | How to use the bot, with a link to the full guide at getspiritedreviews.com/spiritbot.html |
 | `/lookup` | Everyone | Look up an RC or NBC code, mashbill, brand, acronym, distillery or DSP number |
 | `/dsp` | Everyone | Browse distilleries by state and city |
 | `/ref` | Everyone | Reference topics: batches, BTAC releases, barrel codes, mashbill guides |
@@ -32,7 +33,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/suggest` | Everyone | Send a correction or new info to the bot owner |
 | `/ytalerts list` | Everyone | See which YouTube channels are announced |
 | `/raffle …` | Raffle hosts | Open, draw, close and manage a raffle |
-| `/split status`, `paid`, `remove`, `remind`, `close`, `reopen` | Split hosts | Manage a split: totals and materials, confirm payments, free claims, remind |
+| `/split status`, `paid`, `remove`, `remind`, `edit`, `close`, `reopen` | Split hosts | Manage a split: totals and materials, confirm payments, free claims, remind, change limits and amounts |
 | `/ref-edit`, `/ref-add`, `/ref-remove` | Manage Messages | Edit the reference topics |
 | `/raffle-admin …` | Administrators | Private raffle controls: odds, quiet adds, removals and blocks |
 | `/bday-admin …` | Manage Server | Birthday channel, time and member birthdays |
@@ -187,7 +188,7 @@ There are two kinds:
 - **Sample split:** press a size button, like **2 oz · $9.00**. Each button shows that pour's full price, including materials. Sizes grey out once there isn't enough left.
 - **What you get when you claim:**
   - a private reply with your total (pour + materials + shipping) and payment links
-  - a DM with the same total, payment links and buttons. The Venmo and PayPal links have the amount filled in, and the DM links back to the split thread.
+  - a DM with the same total, payment links and buttons. The Venmo and PayPal links have the amount filled in, the Venmo note is filled in with your Discord username so the host knows who paid, and the DM links back to the split thread.
 - **Paying:** send the money with a link, then press **💸 I've paid**, on the card or in your DM.
   - The card marks you 🕓, and the host is told privately. Nothing is posted in the thread.
   - When the host confirms, the card marks you ✅ and you get a "confirmed" DM.
@@ -258,7 +259,7 @@ The buttons read **1 oz · $5.00**, **2 oz · $9.00**, **3 oz · $13.00** and **
 | Option | Meaning |
 | --- | --- |
 | `shipping` | **No shipping / local pickup** (default), **Flat** (set `ship_cost`), or **+ actual shipping** (you tell people what to add later) |
-| `venmo` | Your Venmo username, e.g. `@your-name` |
+| `venmo` | Your Venmo username, e.g. `@your-name`. Payment notes are filled in with the payer's Discord username. |
 | `paypal` | Your PayPal.Me name or link, e.g. `paypal.me/yourname` |
 | `other_payment` | Any other way to pay, e.g. a Zelle email. Shown as text. |
 | `bottle_ml` | 375, 700, 750 (default), 1000 or 1750 mL |
@@ -273,7 +274,22 @@ Hosts are whoever started the split, the person who started the thread, and anyo
 | `/split paid member:@x [undo]` | Confirm someone's payment: the card marks them ✅ and they get a DM. Add `undo:True` to mark them unpaid again. |
 | `/split remove member:@x` | Take someone out. Their spot or pours go back up for grabs, their DM says they were removed, and the thread is told what opened up (e.g. "🔓 5 oz is back up for grabs"). If they had paid or said they paid, you're reminded you may owe a refund. |
 | `/split remind` | Pings everyone not yet confirmed in the thread, and sends each a fresh DM with their total and pay links. Tells you privately if anyone's DMs are closed. |
+| `/split edit [options]` | Change a split after it's started; only what you fill in changes. See below. |
 | `/split close` / `/split reopen` | Stop or restart claims. The claim buttons are greyed out while closed; My total and I've paid still work. |
+
+**Changing a split: `/split edit`.** Fill in only what you want to change. The card updates, the thread gets a short "📝 The host updated this split" note, and you see the new totals privately.
+
+| Option | Split | Notes |
+| --- | --- | --- |
+| `amount_oz` | Samples | Total oz available. Raise it to add more, even beyond one bottle (up to 200 oz). It can't go below what's already claimed. |
+| `max_oz_per_person` | Samples | Per-person limit; `0` removes it. Existing claims stay even if they're over a lower limit. |
+| `sizes` | Samples | New size buttons, e.g. `1,2,5,10`. Pours already claimed are kept. |
+| `max_per_person` | Bottle | Spots one person can claim, 1 to 5 |
+| `title` | Both | Renames the card and members' DMs |
+| `venmo`, `paypal`, `other_payment` | Both | Type `none` to remove one. Members' DMs get the new links. |
+| `price`, `materials`, `shipping`, `ship_cost` | Both | **Only before anyone claims**, so nobody's total changes after they've committed. |
+
+Example: `/split edit max_oz_per_person:8 amount_oz:30`
 
 **Confirming from your DMs:** when someone presses I've paid, the split's host gets a DM like "💸 @member says they've paid $32.00 for ECBP C925 (2 oz + 3 oz)" with a **✅ Confirm payment** button. Check that the money arrived, then press it. It does the same as `/split paid`, and only the split's host can use it.
 
@@ -402,6 +418,7 @@ The bot keeps its own state (raffles, splits, birthdays, watched YouTube channel
 | `YOUTUBE_ALLOWED_CHANNEL_IDS` | No | Comma-separated channels that YouTube announcements may post in |
 | `BV_USERNAME`, `BV_PASSWORD` | For `/value` | The BourbonValues.com login |
 | `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere) |
+| `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
 | `BV_MAX_CARDS` | No | Bottles per `/value` screenshot (default 8) |
 | `BV_NAME_LIST_UTC_HOURS`, `BV_BUILD_NAME_LIST` | No | When the bot re-reads the full BourbonValues name list (default 9, 17 and 1 UTC) |
 
