@@ -28,12 +28,12 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/ref` | Everyone | Reference topics: batches, BTAC releases, barrel codes, mashbill guides |
 | `/value`, `/value-search` | Everyone | Bottle values from BourbonValues.com |
 | `/enter`, `/leave`, `/entries` | Everyone | Join, leave or check a raffle |
-| `/split bottle`, `/split samples` | Everyone | Start a bottle split (fixed pieces) or sample split (pick a size) |
+| `/split bottle`, `/split samples` | Everyone | Start a split with a bottle split (fixed pieces) or sample bottle (pick a size); hosts run them again in the thread to add more bottles |
 | `/bday set`, `remove`, `upcoming` | Everyone | Record your birthday and see upcoming ones |
 | `/suggest` | Everyone | Send a correction or new info to the bot owner |
 | `/ytalerts list` | Everyone | See which YouTube channels are announced |
 | `/raffle …` | Raffle hosts | Open, draw, close and manage a raffle |
-| `/split status`, `paid`, `remove`, `remind`, `edit`, `close`, `reopen` | Split hosts | Manage a split: totals and materials, confirm payments, free claims, remind, change limits and amounts |
+| `/split status`, `paid`, `remove`, `remove-bottle`, `remind`, `edit`, `close`, `reopen` | Split hosts | Manage a split: totals and materials, confirm payments, free claims, remind, change limits and amounts |
 | `/ref-edit`, `/ref-add`, `/ref-remove` | Manage Messages | Edit the reference topics |
 | `/raffle-admin …` | Administrators | Private raffle controls: odds, quiet adds, removals and blocks |
 | `/bday-admin …` | Manage Server | Birthday channel, time and member birthdays |
@@ -177,33 +177,39 @@ Run these **inside the raffle thread**. Every reply is private, and nothing is p
 
 A host posts a split card in its own thread. Members claim with buttons, and the bot shows each person what they owe, sends them payment links by DM, and tracks who has paid. The bot never handles money: payments go straight from members to the host. Pricing uses the same math as the split calculator on getspiritedreviews.com.
 
-There are two kinds:
+**One split can hold several bottles**, each with its own settings, and it can mix both kinds:
 
 - **Bottle split:** the bottle is divided into 2 to 5 equal pieces, and each member claims a spot.
-- **Sample split:** members pick a pour size with a button, like 2 oz, and can take more than one pour until the bottle runs out.
+- **Sample bottle:** members pick a pour size with a button, like 2 oz, and can take more than one pour until the bottle runs out.
+
+Everything is on **one split card**: each bottle is listed with its own buttons right under it, and **🧾 My total** and **💸 I've paid** at the bottom cover the whole split. **Shipping is charged once per person** for the whole split, and each person has **one combined total**.
 
 ### Joining a split (members)
 
-- **Bottle split:** press **🥃 Claim a spot**.
-- **Sample split:** press a size button, like **2 oz · $9.00**. Each button shows that pour's full price, including materials. Sizes grey out once there isn't enough left.
+- **Bottle split:** press **🥃 Claim a spot** under that bottle.
+- **Sample bottle:** press a size button under that bottle, like **2 oz · $9.00**. Each button shows that pour's price, including its container. Sizes grey out once there isn't enough left, or if they're over that bottle's per-person limit.
+- **Claim from as many bottles as you like.** Your total covers everything you claimed, with shipping added once.
 - **What you get when you claim:**
-  - a private reply with your total (pour + materials + shipping) and payment links
+  - a private reply with your total, listed per bottle, plus shipping and payment links
   - a DM with the same total, payment links and buttons. The Venmo and PayPal links have the amount filled in, the Venmo note is filled in with your Discord username so the host knows who paid, and the DM links back to the split thread.
-- **Paying:** send the money with a link, then press **💸 I've paid**, on the card or in your DM.
+- **Paying:** send the money with a link, then press **💸 I've paid**, on the card or in your DM. That covers everything you've claimed so far.
   - The card marks you 🕓, and the host is told privately. Nothing is posted in the thread.
   - When the host confirms, the card marks you ✅ and you get a "confirmed" DM.
 - **🧾 My total** shows what you owe and how to pay, anytime. If you claim more after paying, it asks only for the difference.
 - **Your DM keeps itself up to date** when you claim more, say you've paid, or the host confirms you. You get one DM per split, not a new one for every change.
-- **Leaving:** members can't leave on their own. Ask the host, who can remove you and put your claim back up for grabs.
+- **Leaving:** members can't leave on their own. Ask the host, who can remove you from one bottle or the whole split and put your claim back up for grabs.
 - **Closed DMs:** if your DMs from server members are off, the bot tells you so and you use the buttons on the card instead.
 
 On the card, each person is marked ⬜ unpaid, 🕓 says paid, or ✅ confirmed by host.
 
-### Starting a split (anyone)
+### Starting a split and adding bottles (hosts)
 
-Run the command in a text channel or forum and the bot creates a thread for the split. You can also run it inside a thread you started; mods can run it in any thread. Each thread holds one split.
+- **Start a split:** run `/split bottle` or `/split samples` in a text channel or forum, and the bot creates a thread with the split card. You can also run it inside a thread you started; mods can run it in any thread. The server may limit which channels splits can be started in; if so, the bot tells you where.
+- **Add more bottles:** run `/split bottle` or `/split samples` again **inside the split's thread**. Each run adds one bottle to the same card. Only hosts can add bottles.
+- **Whole-split settings** (`name`, `shipping`, `ship_cost`, `venmo`, `paypal`, `other_payment`) are set when you start the split. Shipping can only change before anyone claims; payment details can change anytime (and can be given again when adding a bottle).
+- **How many bottles fit:** Discord limits how many buttons one message can have, so a card holds about **5 sample bottles** with 4 sizes each, or up to **11 bottle splits**, or a mix. If a bottle won't fit, the bot says so; start another split for it, or use fewer sizes.
 
-When you post a split, only you see a summary: totals if everything sells, and the materials to buy.
+When you start a split or add a bottle, only you see a summary: totals if it all sells, and the materials to buy.
 
 #### `/split bottle`: fixed pieces
 
@@ -218,16 +224,16 @@ When you post a split, only you see a summary: totals if everything sells, and t
 | `price` | The price, per what you choose in `price_per` |
 | `price_per` | **Per spot**, **Per oz**, **Per 2 oz**, or **Whole bottle price** (divided evenly) |
 | `materials` | Cost of one new container. The original bottle holds one piece, so only `ways − 1` containers are needed, and each spot pays an equal share of them. |
-| `ship_cost` | With flat shipping, charged per spot |
 | `max_per_person` | Spots one person can claim, 1 to 5 (default 1) |
+| `bottle_ml` | 375, 700, 750 (default), 1000 or 1750 mL |
 
 Example:
 
 ```
-/split bottle title:Stagg Jr ways:3 price:210 price_per:Whole bottle price materials:2 shipping:Flat ship_cost:15 venmo:@your-name
+/split bottle title:Stagg Jr ways:3 price:210 price_per:Whole bottle price materials:2 name:December splits shipping:Flat ship_cost:10 venmo:@your-name
 ```
 
-This gives 3 spots of 8.45 oz (250 mL) at **$86.33** each: $70.00 pour + $1.33 materials + $15.00 shipping.
+This gives 3 spots of 8.45 oz (250 mL) at **$71.33** each ($70.00 pour + $1.33 materials), plus $10 shipping once per person.
 
 #### `/split samples`: members pick a size
 
@@ -242,61 +248,66 @@ This gives 3 spots of 8.45 oz (250 mL) at **$86.33** each: $70.00 pour + $1.33 m
 | `price_per` | **Per oz**, or **Whole bottle price** (turned into a per-oz price) |
 | `sizes` | The buttons, in oz, separated by commas, e.g. `1,2,5,10`. Default **1, 2, 3, 4**. The box suggests common sets (1,2,3,4 · 1,2,3,4,5,10 · 1,2,5,10 · 0.5,1,2 · 2,5,10), or type your own: up to 10 sizes, each up to 25 oz. Half ounces work. |
 | `materials` | Cost of one sample container, added to every pour |
-| `ship_cost` | With flat shipping, charged **once per person**, however many pours they take |
-| `amount_oz` | How much of the bottle to sell (default: all of it) |
-| `max_oz_per_person` | Most oz one person can claim (default: no limit) |
+| `amount_oz` | How much to sell, in oz (default: the whole bottle) |
+| `max_oz_per_person` | Most oz of this bottle one person can claim (default: no limit) |
+| `bottle_ml` | 375, 700, 750 (default), 1000 or 1750 mL |
 
-Example:
+Example, run inside the split's thread to add it:
 
 ```
-/split samples title:ECBP C925 price:4 price_per:Per oz materials:1 shipping:Flat ship_cost:10 paypal:paypal.me/yourname
+/split samples title:ECBP C925 price:4 price_per:Per oz materials:1
 ```
 
-The buttons read **1 oz · $5.00**, **2 oz · $9.00**, **3 oz · $13.00** and **4 oz · $17.00**. Someone who takes 2 oz and then 3 oz pays $20.00 pour + $2.00 materials + $10.00 shipping = **$32.00**.
+The buttons read **1 oz · $5.00**, **2 oz · $9.00**, **3 oz · $13.00** and **4 oz · $17.00**. Someone who takes a Stagg Jr spot and 2 oz of ECBP pays $71.33 + $9.00 + $10.00 shipping = **$90.33**.
 
-#### Options for both
+#### Whole-split options (when starting a split)
 
 | Option | Meaning |
 | --- | --- |
+| `name` | A name for the whole split, shown at the top of the card (default: the first bottle's title) |
 | `shipping` | **No shipping / local pickup** (default), **Flat** (set `ship_cost`), or **+ actual shipping** (you tell people what to add later) |
+| `ship_cost` | With flat shipping, charged **once per person** for the whole split, however many bottles and pours they take |
 | `venmo` | Your Venmo username, e.g. `@your-name`. Payment notes are filled in with the payer's Discord username. |
 | `paypal` | Your PayPal.Me name or link, e.g. `paypal.me/yourname` |
 | `other_payment` | Any other way to pay, e.g. a Zelle email. Shown as text. |
-| `bottle_ml` | 375, 700, 750 (default), 1000 or 1750 mL |
 
 ### Running a split (hosts)
 
-Hosts are whoever started the split, the person who started the thread, and anyone with Manage Messages. Run these inside the split's thread.
+Hosts are whoever started the split, the person who started the thread, and anyone with Manage Messages. Run these inside the split's thread. Where a command takes a `bottle`, pick it from the list that pops up.
 
 | Command | What it does |
 | --- | --- |
-| `/split status` | Only you see it. Who's in and what they claimed, oz or spots claimed and left, **materials to buy** (containers × cost), shipping collected, and money ✅ confirmed, 🕓 says paid, and ⬜ not paid. |
-| `/split paid member:@x [undo]` | Confirm someone's payment: the card marks them ✅ and they get a DM. Add `undo:True` to mark them unpaid again. |
-| `/split remove member:@x` | Take someone out. Their spot or pours go back up for grabs, their DM says they were removed, and the thread is told what opened up (e.g. "🔓 5 oz is back up for grabs"). If they had paid or said they paid, you're reminded you may owe a refund. |
+| `/split status` | Only you see it. For each bottle: what's claimed and left, and **materials to buy** (containers × cost). Then shipping collected, money ✅ confirmed, 🕓 says paid and ⬜ not paid, and each person's claims and total. |
+| `/split paid member:@x [undo]` | Confirm someone's payment for everything they claimed: the card marks them ✅ and they get a DM. Add `undo:True` to mark them unpaid again. |
+| `/split remove member:@x [bottle]` | Take someone out of one bottle, or out of the whole split if you leave `bottle` empty. Their spot or pours go back up for grabs and the thread is told what opened up. Their shipping charge is dropped only when they're out of every bottle. If they had paid or said they paid, you're reminded you may owe a refund. |
+| `/split remove-bottle bottle` | Take a bottle off the split. Only while nobody has claimed from it (remove them first), and not the split's only bottle. |
 | `/split remind` | Pings everyone not yet confirmed in the thread, and sends each a fresh DM with their total and pay links. Tells you privately if anyone's DMs are closed. |
-| `/split edit [options]` | Change a split after it's started; only what you fill in changes. See below. |
-| `/split close` / `/split reopen` | Stop or restart claims. The claim buttons are greyed out while closed; My total and I've paid still work. |
+| `/split edit [bottle] [options]` | Change the split or one of its bottles after it's started; only what you fill in changes. See below. |
+| `/split close` / `/split reopen` | Stop or restart claims for the whole split. The claim buttons are greyed out while closed; My total and I've paid still work. |
 
-**Changing a split: `/split edit`.** Fill in only what you want to change. The card updates, the thread gets a short "📝 The host updated this split" note, and you see the new totals privately.
+**Changing a split: `/split edit`.** Fill in only what you want to change. For bottle options, pick the `bottle` (you can skip it if the split has only one). The card updates, the thread gets a short "📝 The host updated this split" note, and you see the new totals privately.
 
-| Option | Split | Notes |
+| Option | Applies to | Notes |
 | --- | --- | --- |
-| `amount_oz` | Samples | Total oz available. Raise it to add more, even beyond one bottle (up to 200 oz). It can't go below what's already claimed. |
-| `max_oz_per_person` | Samples | Per-person limit; `0` removes it. Existing claims stay even if they're over a lower limit. |
-| `sizes` | Samples | New size buttons, e.g. `1,2,5,10`. Pours already claimed are kept. |
-| `max_per_person` | Bottle | Spots one person can claim, 1 to 5 |
-| `title` | Both | Renames the card and members' DMs |
-| `venmo`, `paypal`, `other_payment` | Both | Type `none` to remove one. Members' DMs get the new links. |
-| `price`, `materials`, `shipping`, `ship_cost` | Both | **Only before anyone claims**, so nobody's total changes after they've committed. |
+| `name` | Whole split | Renames the card and members' DMs |
+| `title` | A bottle | Renames that bottle |
+| `amount_oz` | A sample bottle | Total oz available. Raise it to add more, even beyond one bottle (up to 200 oz). It can't go below what's already claimed. |
+| `max_oz_per_person` | A sample bottle | Per-person limit; `0` removes it. Existing claims stay even if they're over a lower limit. |
+| `sizes` | A sample bottle | New size buttons, e.g. `1,2,5,10`. Pours already claimed are kept. |
+| `max_per_person` | A bottle split | Spots one person can claim, 1 to 5 |
+| `price`, `materials` | A bottle | **Only before anyone claims from that bottle**, so nobody's total changes after they've committed. |
+| `venmo`, `paypal`, `other_payment` | Whole split | Type `none` to remove one. Members' DMs get the new links. |
+| `shipping`, `ship_cost` | Whole split | **Only before anyone claims.** |
 
-Example: `/split edit max_oz_per_person:8 amount_oz:30`
+Example: `/split edit bottle:ECBP C925 max_oz_per_person:8 amount_oz:30`
 
-**Confirming from your DMs:** when someone presses I've paid, the split's host gets a DM like "💸 @member says they've paid $32.00 for ECBP C925 (2 oz + 3 oz)" with a **✅ Confirm payment** button. Check that the money arrived, then press it. It does the same as `/split paid`, and only the split's host can use it.
+**Confirming from your DMs:** when someone presses I've paid, the split's host gets a DM like "💸 @member says they've paid $90.33 for December splits (Stagg Jr spot #1 · ECBP C925 2 oz)" with a **✅ Confirm payment** button. Check that the money arrived, then press it. It does the same as `/split paid`, and only the split's host can use it.
 
 ### What the thread shows
 
-- The split card, kept up to date: what's left, and who's in with ⬜ / 🕓 / ✅
-- A short line for each claim, like "🥃 @member claimed 2 oz (23.36 oz left)"
+- The split card, kept up to date: every bottle, what's left, and who's in with ⬜ / 🕓 / ✅. If a bottle has a very long list of people, the card shortens it and `/split status` has everyone.
+- A short line for each claim, like "🥃 @member claimed 2 oz of ECBP C925 (23.36 oz left)"
+- A note when a bottle is added or taken off
 - What opened up when the host removes someone
 - Close, reopen and reminder messages
 
@@ -308,15 +319,15 @@ Totals, payment links and "I've paid" notices are never posted in the thread. Th
 
 - **Pour:** the price per spot, or per oz × the spot's size, or the whole bottle price ÷ `ways`
 - **Materials:** `materials` × (`ways` − 1) ÷ `ways`, because the original bottle holds one piece
-- **Shipping:** `ship_cost` per spot, with flat shipping
 
-**Sample split**, per pour:
+**Sample bottle**, per pour:
 
 - **Pour:** price per oz × the pour size. A whole-bottle price is first divided by the bottle's oz (750 mL = 25.36 oz).
 - **Materials:** `materials` on every pour, since each pour needs its own container
-- **Shipping:** `ship_cost` added once, to each person's first pour
 
-All amounts are rounded to the cent. Splits are saved in `splits.json`, so cards, buttons and DM buttons keep working after a restart or rebuild.
+**Shipping:** `ship_cost` once per person for the whole split, added the first time they claim anything.
+
+All amounts are rounded to the cent. Splits are saved in `splits.json`, so cards, buttons and DM buttons keep working after a restart or rebuild. Splits started before multi-bottle support are converted automatically and get a new card the first time anything changes; what people owe stays the same.
 
 ---
 
@@ -413,11 +424,12 @@ The bot keeps its own state (raffles, splits, birthdays, watched YouTube channel
 | --- | --- | --- |
 | `DISCORD_TOKEN` | Yes | The bot's login token |
 | `OWNER_ID` | Yes | The bot owner's Discord user ID: receives suggestions, and can use the owner tools |
-| `GUILD_ID` | Recommended | Your server's ID. Commands register in that server only, so changes appear instantly. |
+| `GUILD_ID` | Recommended | Your server's ID. Commands register in that server only, so changes appear instantly. For more than one server, separate the IDs with commas. Servers not listed get no commands. |
 | `REVIEW_CHANNEL_ID` | No | A channel that also receives each suggestion |
 | `YOUTUBE_ALLOWED_CHANNEL_IDS` | No | Comma-separated channels that YouTube announcements may post in |
 | `BV_USERNAME`, `BV_PASSWORD` | For `/value` | The BourbonValues.com login |
 | `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere) |
+| `SPLIT_CHANNEL_IDS` | No | Channels or categories where splits can be started, comma-separated (empty means anywhere). Threads count as their parent channel. |
 | `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
 | `BV_MAX_CARDS` | No | Bottles per `/value` screenshot (default 8) |
 | `BV_NAME_LIST_UTC_HOURS`, `BV_BUILD_NAME_LIST` | No | When the bot re-reads the full BourbonValues name list (default 9, 17 and 1 UTC) |
