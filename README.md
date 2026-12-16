@@ -386,6 +386,8 @@ Members can review bottles from Discord, and their reviews go onto the Spirited 
 
 Reviews waiting for approval are posted in the **review queue channel** with **✅ Approve** and **✖️ Reject** buttons. Anyone with Manage Messages can use them.
 
+**DM alerts:** each new **community** review is also sent to the bot owner as a DM, with the same **✅ Approve** and **✖️ Reject** buttons, so it shows up as a notification and can be handled right there. Whichever copy someone uses first, the other copies update to show it's been handled. Admins turn these DMs on or off for themselves with `/review-admin alerts`. Reviews from named reviewers don't send DMs.
+
 - **Approve** adds the review to the sheet and DMs the member.
 - **Reject** asks for an optional reason, which is sent to the member.
 - If the same member sends a newer review of the same bottle before it's approved, the older one is marked as replaced.
@@ -399,7 +401,8 @@ These need Manage Server by default.
 | --- | --- |
 | `/review-admin add member:@x column:<name> [trusted]` | Make someone a named reviewer. Their score goes in the `<name>` column and their notes in `<name>_notes` (e.g. `boggzilla` and `boggzilla_notes`), and the website shows them as a guest named after the column (Boggzilla). With `trusted:True` (the default) their reviews go straight onto the sheet; with `trusted:False` they wait for approval like everyone else. |
 | `/review-admin remove member:@x` | Make them a community reviewer again. Their columns and earlier scores stay on the sheet. |
-| `/review-admin list` | Named reviewers, reviews waiting for approval (with links), the queue channel, and whether the Google Sheet is connected. |
+| `/review-admin list` | Named reviewers, reviews waiting for approval (with links), the queue channel, who gets DM alerts, and whether the Google Sheet is connected. |
+| `/review-admin alerts on:True/False` | Get (or stop getting) a DM for each new community review, with Approve and Reject buttons in the message. The bot owner gets them until they turn them off. |
 | `/review-admin queue-channel` | Run it in the channel where reviews should wait for approval: a mods-only channel. Until it's set, they go to the bot owner's DMs. |
 
 - **Column names:** lowercase letters, numbers and underscores, like `boggzilla` or `spirit_sam`. Names the sheet already uses for something else (like `name`, `price` or `rye`) aren't allowed. You can pick an existing guest's column, like `josh`, to let that person add their own scores.
