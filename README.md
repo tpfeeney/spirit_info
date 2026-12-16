@@ -376,7 +376,7 @@ Members can review bottles from Discord, and their reviews go onto the Spirited 
 | `/review bottle bottle:<name> [show_name]` | Start typing a bottle and pick it from the list. A form opens for your **score out of 10** (like 7.5) and your **nose**, **palate**, **finish** and **overall** notes (all optional). |
 | `/review mine` | Only you see it. Your reviews and whether each is waiting, approved or not approved. |
 
-- **Which bottles:** the list has every bottle the crew has reviewed that's already on the website. Bottles they reviewed in the last couple of days, or that are coming up, aren't listed, so upcoming reviews stay a surprise.
+- **Which bottles:** the list has every bottle on the review sheet that the crew or a guest has scored, including ones the website hasn't published yet. Planned bottles nobody has scored yet aren't listed. The list refreshes from the sheet every 10 minutes, so new bottles show up on their own; no rebuild needed. Community reviews of a bottle the website hasn't published yet show on the site once it's published.
 - **A bottle that isn't listed:** pick **➕ Not listed** to review it anyway (community reviews only). It's saved, but only shows on the website once the crew reviews that bottle.
 - **Your name:** the website shows your server name with your review. Add `show_name:False` to show "Discord member" instead.
 - **Changing a review:** review the same bottle again. The form opens with your earlier review filled in, and once the new one is approved it replaces the old one.
@@ -483,7 +483,7 @@ The bot keeps its own state (raffles, splits, birthdays, watched YouTube channel
 | `SPLIT_CHANNEL_IDS` | No | Channels or categories where splits can be started, comma-separated (empty means anywhere). Threads count as their parent channel. |
 | `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | For `/review` approvals | The Google service account key, as a path inside the container (default `/app/secrets/google-service-account.json`). See Reviews: Google Sheets setup. |
-| `REVIEW_SHEET_ID`, `REVIEW_COMMUNITY_TAB`, `REVIEW_EMBARGO_DAYS` | No | The review sheet (default: the website's), its community tab (default `Community reviews`), and how many days new crew reviews stay hidden from `/review` (default 2) |
+| `REVIEW_SHEET_ID`, `REVIEW_COMMUNITY_TAB`, `REVIEW_EMBARGO_DAYS` | No | The review sheet (default: the website's), its community tab (default `Community reviews`), and how many days recent unscored rows stay out of `/review`'s list (default 2; scored rows are always listed) |
 | `BV_MAX_CARDS` | No | Bottles per `/value` screenshot (default 8) |
 | `BV_NAME_LIST_UTC_HOURS`, `BV_BUILD_NAME_LIST` | No | When the bot re-reads the full BourbonValues name list (default 9, 17 and 1 UTC) |
 
@@ -505,7 +505,7 @@ The bot keeps its own state (raffles, splits, birthdays, watched YouTube channel
 
 If Google says key creation is disabled for your organization, use a personal Google account for the project; it only needs Editor access to the one sheet.
 
-Settings (all optional, in `.env`): `GOOGLE_SERVICE_ACCOUNT_FILE` (default `/app/secrets/google-service-account.json`, the path inside the container), `REVIEW_SHEET_ID` (default: the website's review sheet), `REVIEW_COMMUNITY_TAB` (default `Community reviews`; the bot creates the tab with its first approved community review) and `REVIEW_EMBARGO_DAYS` (default 2, like the website).
+Settings (all optional, in `.env`): `GOOGLE_SERVICE_ACCOUNT_FILE` (default `/app/secrets/google-service-account.json`, the path inside the container), `REVIEW_SHEET_ID` (default: the website's review sheet), `REVIEW_COMMUNITY_TAB` (default `Community reviews`; the bot creates the tab with its first approved community review) and `REVIEW_EMBARGO_DAYS` (default 2: unscored rows dated within this many days, or in the future, are left out of `/review`'s list; scored rows are always listed).
 
 ### Run with Docker
 
