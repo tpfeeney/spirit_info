@@ -30,6 +30,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/enter`, `/leave`, `/entries` | Everyone | Join, leave or check a raffle |
 | `/split bottle`, `/split samples` | Everyone | Start a split with a bottle split (fixed pieces) or sample bottle (pick a size); hosts run them again in the thread to add more bottles |
 | `/bday set`, `remove`, `upcoming` | Everyone | Record your birthday and see upcoming ones |
+| `/review bottle`, `/review mine` | Everyone | Review a bottle (score and tasting notes) for the review sheet and website, and see yours |
 | `/suggest` | Everyone | Send a correction or new info to the bot owner |
 | `/ytalerts list` | Everyone | See which YouTube channels are announced |
 | `/raffle …` | Raffle hosts | Open, draw, close and manage a raffle |
@@ -37,6 +38,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/ref-edit`, `/ref-add`, `/ref-remove` | Manage Messages | Edit the reference topics |
 | `/raffle-admin …` | Administrators | Private raffle controls: odds, quiet adds, removals and blocks |
 | `/bday-admin …` | Manage Server | Birthday channel, time and member birthdays |
+| `/review-admin` | Manage Server | Named reviewers with their own columns, and the review queue channel. Mods (Manage Messages) approve reviews with buttons. |
 | `/reload-data`, `/ytalerts add/remove/check`, `/value-debug` | Bot owner | Data reloads, YouTube channels, BourbonValues troubleshooting |
 
 **Hosts** are whoever started the raffle or split, the person who started the thread, and anyone with Manage Messages. **Bot owner** is the account in `OWNER_ID`.
@@ -49,6 +51,7 @@ You can change who can use any command under **Server Settings → Integrations 
 
 - **`/lookup` and `/ref`:** only you see the answer. The channel sees a one-line note of what you looked up, so others can run it too. Add `share:True` to post the full answer for everyone.
 - **`/value`:** posts for everyone unless you add `private:True`.
+- **Reviews:** your review form and `/review mine` are private. Approved reviews show on the review sheet and website with your server name, or as "Discord member" if you chose `show_name:False`.
 - **Splits:** the card and claim lines are public. Totals, payment links and "I've paid" notices go only to the member and the host, by private reply and DM.
 - **"Not found" messages, pick-lists, receipts and admin replies** are always private.
 - **Private replies disappear when Discord reloads.** Run the command again to see them.
@@ -359,6 +362,51 @@ All amounts are rounded to the cent. Splits are saved in `splits.json`, so cards
 
 ---
 
+## Member reviews: `/review`
+
+Members can review bottles from Discord, and their reviews go onto the Spirited Reviews sheet and from there onto getspiritedreviews.com. There are two kinds of reviewer:
+
+- **Community reviews (everyone):** each review waits for a mod to approve it, then goes on the sheet's **Community reviews** tab. The website shows a **Community** average under each bottle's name and every member's notes in its **Tasting notes**.
+- **Named reviewers (people an admin picks):** their reviews go in **their own columns** on the main sheet, next to the crew and guests, and the website shows them as a guest. Their columns are added to the sheet automatically with their first review, so nothing has to be set up ahead of time.
+
+### Writing a review (everyone)
+
+| Command | What it does |
+| --- | --- |
+| `/review bottle bottle:<name> [show_name]` | Start typing a bottle and pick it from the list. A form opens for your **score out of 10** (like 7.5) and your **nose**, **palate**, **finish** and **overall** notes (all optional). |
+| `/review mine` | Only you see it. Your reviews and whether each is waiting, approved or not approved. |
+
+- **Which bottles:** the list has every bottle the crew has reviewed that's already on the website. Bottles they reviewed in the last couple of days, or that are coming up, aren't listed, so upcoming reviews stay a surprise.
+- **A bottle that isn't listed:** pick **➕ Not listed** to review it anyway (community reviews only). It's saved, but only shows on the website once the crew reviews that bottle.
+- **Your name:** the website shows your server name with your review. Add `show_name:False` to show "Discord member" instead.
+- **Changing a review:** review the same bottle again. The form opens with your earlier review filled in, and once the new one is approved it replaces the old one.
+- **What happens next:** you get a DM when a mod approves your review (or doesn't, with their reason). The website picks up approved reviews at its next update, twice a day.
+
+### Approving reviews (mods)
+
+Reviews waiting for approval are posted in the **review queue channel** with **✅ Approve** and **✖️ Reject** buttons. Anyone with Manage Messages can use them.
+
+- **Approve** adds the review to the sheet and DMs the member.
+- **Reject** asks for an optional reason, which is sent to the member.
+- If the same member sends a newer review of the same bottle before it's approved, the older one is marked as replaced.
+- Reviews from **trusted** named reviewers skip the queue; a copy is still posted there so mods can see them.
+
+### Named reviewers (admins): `/review-admin`
+
+These need Manage Server by default.
+
+| Command | What it does |
+| --- | --- |
+| `/review-admin add member:@x column:<name> [trusted]` | Make someone a named reviewer. Their score goes in the `<name>` column and their notes in `<name>_notes` (e.g. `boggzilla` and `boggzilla_notes`), and the website shows them as a guest named after the column (Boggzilla). With `trusted:True` (the default) their reviews go straight onto the sheet; with `trusted:False` they wait for approval like everyone else. |
+| `/review-admin remove member:@x` | Make them a community reviewer again. Their columns and earlier scores stay on the sheet. |
+| `/review-admin list` | Named reviewers, reviews waiting for approval (with links), the queue channel, and whether the Google Sheet is connected. |
+| `/review-admin queue-channel` | Run it in the channel where reviews should wait for approval: a mods-only channel. Until it's set, they go to the bot owner's DMs. |
+
+- **Column names:** lowercase letters, numbers and underscores, like `boggzilla` or `spirit_sam`. Names the sheet already uses for something else (like `name`, `price` or `rye`) aren't allowed. You can pick an existing guest's column, like `josh`, to let that person add their own scores.
+- **Named reviewers must pick a bottle from the list**, because their score goes on that bottle's row of the main sheet. Reviewing the same bottle again replaces their score there.
+
+---
+
 ## Suggestions: `/suggest`
 
 ### `/suggest action:<type>`
@@ -431,8 +479,30 @@ The bot keeps its own state (raffles, splits, birthdays, watched YouTube channel
 | `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere) |
 | `SPLIT_CHANNEL_IDS` | No | Channels or categories where splits can be started, comma-separated (empty means anywhere). Threads count as their parent channel. |
 | `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
+| `GOOGLE_SERVICE_ACCOUNT_FILE` | For `/review` approvals | The Google service account key, as a path inside the container (default `/app/secrets/google-service-account.json`). See Reviews: Google Sheets setup. |
+| `REVIEW_SHEET_ID`, `REVIEW_COMMUNITY_TAB`, `REVIEW_EMBARGO_DAYS` | No | The review sheet (default: the website's), its community tab (default `Community reviews`), and how many days new crew reviews stay hidden from `/review` (default 2) |
 | `BV_MAX_CARDS` | No | Bottles per `/value` screenshot (default 8) |
 | `BV_NAME_LIST_UTC_HOURS`, `BV_BUILD_NAME_LIST` | No | When the bot re-reads the full BourbonValues name list (default 9, 17 and 1 UTC) |
+
+### Reviews: Google Sheets setup
+
+`/review` works as soon as the bot is rebuilt (members can submit, and reviews wait in the queue), but approving a review needs the bot to be able to write to the review sheet. That takes a Google **service account**: a robot Google account with its own key file. It's free, and you only do this once.
+
+1. **Create a project.** Go to [console.cloud.google.com](https://console.cloud.google.com), sign in with your Google account, and create a project (any name, e.g. SpiritInfo).
+2. **Turn on the Sheets API.** In the search bar, find **Google Sheets API**, open it and click **Enable**.
+3. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**. Name it something like `spiritinfo-reviews`, click **Create and continue**, skip the optional role and user steps, and click **Done**.
+4. **Download its key.** Click the new service account, open the **Keys** tab, and choose **Add key → Create new key → JSON → Create**. A `.json` file downloads.
+5. **Put the key in the bot's folder.** Rename the file to `google-service-account.json` and move it into the `secrets` folder in `spirit_info`. Then make it readable by the bot in Terminal:
+   ```
+   chmod a+r ~/Documents/projects/spirit_info/secrets/google-service-account.json
+   ```
+   The `secrets` folder is kept out of git and out of the Docker image; the bot gets it read-only. Never share or commit this file.
+6. **Share the sheet with it.** Copy the service account's email (it ends in `iam.gserviceaccount.com`; it's also in the key file as `client_email`). Open the review sheet, click **Share**, paste the email, choose **Editor**, untick **Notify people**, and click **Share**.
+7. **Rebuild the bot** (double-click `rebuild.command`), then run `/review-admin list`: it should say **Google Sheets: connected**. Approve a test review to check it lands on the sheet.
+
+If Google says key creation is disabled for your organization, use a personal Google account for the project; it only needs Editor access to the one sheet.
+
+Settings (all optional, in `.env`): `GOOGLE_SERVICE_ACCOUNT_FILE` (default `/app/secrets/google-service-account.json`, the path inside the container), `REVIEW_SHEET_ID` (default: the website's review sheet), `REVIEW_COMMUNITY_TAB` (default `Community reviews`; the bot creates the tab with its first approved community review) and `REVIEW_EMBARGO_DAYS` (default 2, like the website).
 
 ### Run with Docker
 
