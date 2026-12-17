@@ -32,7 +32,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/bday set`, `remove`, `upcoming` | Everyone | Record your birthday and see upcoming ones |
 | `/review bottle`, `/review mine` | Everyone | Review a bottle (score and tasting notes) for the review sheet and website, and see yours |
 | `/suggest` | Everyone | Send a correction or new info to the bot owner |
-| `/ytalerts list` | Everyone | See which YouTube channels are announced |
+| `/ytalerts add`, `schedule`, `remove`, `list`, `check` | Manage Server | YouTube upload alerts for this server, each with its own channel and schedule |
 | `/raffle …` | Raffle hosts | Open, draw, close and manage a raffle |
 | `/split status`, `paid`, `remove`, `remove-bottle`, `remind`, `edit`, `close`, `reopen` | Split hosts | Manage a split: totals and materials, confirm payments, free claims, remind, change limits and amounts |
 | `/ref-edit`, `/ref-add`, `/ref-remove` | Manage Messages | Edit the reference topics |
@@ -43,7 +43,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 
 **Hosts** are whoever started the raffle or split, the person who started the thread, and anyone with Manage Messages. **Bot owner** is the account in `OWNER_ID`.
 
-You can change who can use any command under **Server Settings → Integrations → SpiritInfo**. Discord applies this per whole command (for example all of `/bday-admin`), not per option.
+Which features each server gets, and in which channels, is set in `data/servers.json` (see Setup and running). You can also change who can use any command under **Server Settings → Integrations → SpiritInfo**. Discord applies this per whole command (for example all of `/bday-admin`), not per option.
 
 ---
 
@@ -428,15 +428,25 @@ Types:
 
 ## YouTube announcements
 
-New videos (Shorts included) from watched channels are posted automatically. Checks run every 30 minutes from 8 AM to midnight Eastern, and every minute from 1 to 3 PM. Videos uploaded overnight post at 8 AM.
+New videos (Shorts included) from a YouTube channel are posted in a Discord channel automatically. Each **alert** connects one YouTube channel to one Discord channel, with **its own schedule**, so each server (and each channel) can be set up differently. The same YouTube channel can have alerts in several channels and servers.
 
 | Command | Who | What it does |
 | --- | --- | --- |
-| `/ytalerts list` | Everyone | Which channels are watched and where each posts |
-| `/ytalerts add` / `remove` | Bot owner | Start or stop watching a channel |
-| `/ytalerts check` | Bot owner | Check every watched channel now |
+| `/ytalerts add youtube:<@handle or URL> post_channel:#channel [label] [schedule options]` | Manage Server | Start an alert in this server |
+| `/ytalerts schedule alert:<pick> [schedule options]` | Manage Server | Change when an alert checks |
+| `/ytalerts remove alert:<pick>` | Manage Server | Stop an alert |
+| `/ytalerts list` | Manage Server | This server's alerts and their schedules |
+| `/ytalerts check` | Manage Server | Check this server's alerts now, whatever their schedules |
 
-`YOUTUBE_ALLOWED_CHANNEL_IDS` can limit which Discord channels announcements may post in.
+**Schedule options** (all Eastern time, and all optional):
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `start_hour`, `end_hour` | 8 and 24 | Check between these hours (0-23; 24 means midnight) |
+| `every` | 30 minutes | How often to check between those hours: 5, 10, 15, 30 or 60 minutes |
+| `fast_start`, `fast_end` | 13 and 15 | Check every minute between these hours, for upload times you expect. Set both to 0 for no fast checks. |
+
+Videos uploaded while an alert isn't checking post at its next check. The first check after adding an alert only notes the latest video, so the backlog isn't posted. Each server's admins manage their own server's alerts; the bot owner can manage any.
 
 ---
 
@@ -459,6 +469,19 @@ Re-reads the JSON files in `data/` and reports counts. If a file is missing or b
 
 The bot keeps its own state (raffles, splits, birthdays, watched YouTube channels and the BourbonValues login) in the `spirit_state` Docker volume, which survives rebuilds.
 
+### Sharing a split with another server: `/split-mirror` (admins)
+
+Not in the member guides on purpose. A split can show up in a second server the bot is in: both servers get the same card, claims from either one come out of the same spots and oz, and each person still has one total, one DM and one payment.
+
+1. In the split's thread, run `/split-mirror`. Only you see the reply, which has the split's **code**.
+2. In the other server, go to the channel where the split should show up and run `/split-mirror code:<the code>`. The bot makes a thread there with the same card.
+3. To stop showing it there, run `/split-mirror stop:True` in that thread. Claims already made there still count.
+
+- **Who can use it:** the split's host, server admins (it's hidden from everyone else), and the bot owner.
+- **Names:** while a split is shared, cards and thread messages show members' names in bold instead of @mentions, since people in one server can't be mentioned in the other. The footer says it's shared with another server.
+- **What's shared:** claim messages and host updates go to both threads. Each member's DM links to the card in the server where they claimed, and `/split remind` pings each person in their own server's thread.
+- **Host commands** (`/split status`, `paid`, `remove`, `edit` and so on) work in either thread, and the host's Confirm payment DMs work as usual.
+
 ### Helper scripts (run on your computer, in the `spirit_info` folder)
 
 - **`python3 update_dsp.py`** refreshes `data/dsp.json` from TTB's list of permittees.
@@ -475,17 +498,48 @@ The bot keeps its own state (raffles, splits, birthdays, watched YouTube channel
 | --- | --- | --- |
 | `DISCORD_TOKEN` | Yes | The bot's login token |
 | `OWNER_ID` | Yes | The bot owner's Discord user ID: receives suggestions, and can use the owner tools |
-| `GUILD_ID` | Recommended | Your server's ID. Commands register in that server only, so changes appear instantly. For more than one server, separate the IDs with commas. Servers not listed get no commands. |
+| `GUILD_ID` | Without `data/servers.json` | Your servers' IDs, comma-separated. Commands register in those servers only, so changes appear instantly. With `data/servers.json`, its servers are used instead. |
 | `REVIEW_CHANNEL_ID` | No | A channel that also receives each suggestion |
-| `YOUTUBE_ALLOWED_CHANNEL_IDS` | No | Comma-separated channels that YouTube announcements may post in |
+| `YOUTUBE_ALLOWED_CHANNEL_IDS` | No | Without `data/servers.json`: channels YouTube alerts may post in (comma-separated). With it, each server's `youtube` setting decides. |
 | `BV_USERNAME`, `BV_PASSWORD` | For `/value` | The BourbonValues.com login |
-| `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere) |
-| `SPLIT_CHANNEL_IDS` | No | Channels or categories where splits can be started, comma-separated (empty means anywhere). Threads count as their parent channel. |
+| `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere). Applies on top of `data/servers.json`. |
+| `SPLIT_CHANNEL_IDS` | No | Without `data/servers.json`: channels or categories where splits can be started, comma-separated (empty means anywhere). With it, each server's `split` setting decides. |
 | `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | For `/review` approvals | The Google service account key, as a path inside the container (default `/app/secrets/google-service-account.json`). See Reviews: Google Sheets setup. |
 | `REVIEW_SHEET_ID`, `REVIEW_COMMUNITY_TAB`, `REVIEW_EMBARGO_DAYS` | No | The review sheet (default: the website's), its community tab (default `Community reviews`), and how many days recent unscored rows stay out of `/review`'s list (default 2; scored rows are always listed) |
 | `BV_MAX_CARDS` | No | Bottles per `/value` screenshot (default 8) |
 | `BV_NAME_LIST_UTC_HOURS`, `BV_BUILD_NAME_LIST` | No | When the bot re-reads the full BourbonValues name list (default 9, 17 and 1 UTC) |
+
+### Servers and channels: `data/servers.json`
+
+This file decides which features each Discord server gets, and in which channels. Each server has a block with its ID, a name and its features. Each feature is set to one of:
+
+- `"all"`: every channel
+- `"off"`: not in this server. Its commands don't even show up there.
+- a list of channel or category IDs, like `["1437877003125784707", "1498084361466019962"]`. A category covers every channel in it, and threads count as their parent channel.
+
+| Feature | What it covers |
+| --- | --- |
+| `lookup` | `/lookup`, `/dsp` |
+| `ref` | `/ref` and the `!topic` tags |
+| `ref-edit` | `/ref-add`, `/ref-edit`, `/ref-remove`. Topics are shared by every server, so you may want this in one server only. |
+| `value` | `/value`, `/value-search` |
+| `raffle` | `/raffle`, `/raffle-admin`, `/enter`, `/leave`, `/entries` |
+| `bday` | `/bday`, `/bday-admin`, and the daily announcements. Each server keeps its own birthdays, channel and time. |
+| `split` | `/split` and `/split-mirror`: where splits can be started. A thread that already has a split always works. |
+| `review` | `/review`, `/review-admin` |
+| `suggest` | `/suggest` |
+| `youtube` | Where YouTube alerts may post (the `/ytalerts` commands work anywhere for admins) |
+| `help` | `/help`, which only lists the features that are on in that server |
+
+- **Channel lists** apply right away, with no restart.
+- **Turning a feature on or off, or adding a server,** changes which commands Discord shows, so restart the bot afterwards: `cd ~/Documents/projects/spirit_info && docker compose restart` (no rebuild needed).
+- **Adding a server:** invite the bot, right-click the server's icon and choose **Copy Server ID** (Developer Mode must be on), and add a block for it.
+- **Mistakes are safe:** if the file has a typo, the bot keeps using the last good version and says so in its log. Check the file at jsonlint.com if needed.
+- **When someone uses a command in the wrong channel,** only they see a reply saying where it works. The bot owner can use anything anywhere.
+- **Without this file,** the bot works the old way: every feature everywhere in the `GUILD_ID` servers, limited by `SPLIT_CHANNEL_IDS`, `BV_CHANNEL_IDS` and `YOUTUBE_ALLOWED_CHANNEL_IDS`.
+
+The settings at the top of the file explain the same things, so you can edit it without this page.
 
 ### Reviews: Google Sheets setup
 
