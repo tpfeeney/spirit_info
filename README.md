@@ -196,14 +196,14 @@ Everything is on **one split card**: each bottle is listed with its own buttons 
   - a private reply with your total, listed per bottle, plus shipping and payment links
   - a DM with the same total, payment links and buttons. The Venmo and PayPal links have the amount filled in, the Venmo note is filled in with your Discord username so the host knows who paid, and the DM links back to the split thread.
 - **Paying:** send the money with a link, then press **💸 I've paid**, on the card or in your DM. That covers everything you've claimed so far.
-  - The card marks you 🕓, and the host is told privately. Nothing is posted in the thread.
-  - When the host confirms, the card marks you ✅ and you get a "confirmed" DM.
+  - The host is told privately. Nothing is posted in the thread.
+  - When the host confirms, you get a "confirmed" DM.
 - **🧾 My total** shows what you owe and how to pay, anytime. If you claim more after paying, it asks only for the difference.
 - **Your DM keeps itself up to date** when you claim more, say you've paid, or the host confirms you. You get one DM per split, not a new one for every change.
 - **Leaving:** members can't leave on their own. Ask the host, who can remove you from one bottle or the whole split and put your claim back up for grabs.
 - **Closed DMs:** if your DMs from server members are off, the bot tells you so and you use the buttons on the card instead.
 
-On the card, each person is marked ⬜ unpaid, 🕓 says paid, or ✅ confirmed by host.
+The card shows counts, not names: how many spots or ounces are taken and how many people are in. Your own claims and payment status are under **🧾 My total** and in your DM; hosts see everyone with `/split status`.
 
 ### Starting a split and adding bottles (hosts)
 
@@ -281,7 +281,7 @@ Hosts are whoever started the split, the person who started the thread, and anyo
 | Command | What it does |
 | --- | --- |
 | `/split status` | Only you see it. For each bottle: what's claimed and left, and **materials to buy** (containers × cost). Then shipping collected, money ✅ confirmed, 🕓 says paid and ⬜ not paid, and each person's claims and total. |
-| `/split paid member:@x [undo]` | Confirm someone's payment for everything they claimed: the card marks them ✅ and they get a DM. Add `undo:True` to mark them unpaid again. |
+| `/split paid member:@x [undo]` | Confirm someone's payment for everything they claimed: `/split status` marks them ✅ and they get a DM. Add `undo:True` to mark them unpaid again. |
 | `/split remove member:@x [bottle]` | Take someone out of one bottle, or out of the whole split if you leave `bottle` empty. Their spot or pours go back up for grabs and the thread is told what opened up. Their shipping charge is dropped only when they're out of every bottle. If they had paid or said they paid, you're reminded you may owe a refund. |
 | `/split remove-bottle bottle` | Take a bottle off the split. Only while nobody has claimed from it (remove them first), and not the split's only bottle. |
 | `/split remind` | Pings everyone not yet confirmed in the thread, and sends each a fresh DM with their total and pay links. Tells you privately if anyone's DMs are closed. |
@@ -468,7 +468,7 @@ Not in the member guides on purpose. A split can show up in a second server the 
 3. To stop showing it there, run `/split-mirror stop:True` in that thread. Claims already made there still count.
 
 - **Who can use it:** the split's host, server admins (it's hidden from everyone else), and the bot owner.
-- **Names:** while a split is shared, cards and thread messages show members' names in bold instead of @mentions, since people in one server can't be mentioned in the other. The footer says it's shared with another server.
+- **Names:** while a split is shared, thread messages show members' names in bold instead of @mentions, since people in one server can't be mentioned in the other. The footer says it's shared with another server.
 - **What's shared:** claim messages and host updates go to both threads. Each member's DM links to the card in the server where they claimed, and `/split remind` pings each person in their own server's thread.
 - **Host commands** (`/split status`, `paid`, `remove`, `edit` and so on) work in either thread, and the host's Confirm payment DMs work as usual.
 
