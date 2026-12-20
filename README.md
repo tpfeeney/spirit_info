@@ -10,6 +10,8 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 - [Raffles](#raffles)
 - [Bottle and sample splits](#bottle-and-sample-splits)
 - [Birthdays](#birthdays)
+- [Member reviews: /review](#member-reviews-review)
+- [Nominations: /nominate](#nominations-nominate)
 - [Suggestions](#suggestions-suggest)
 - [YouTube announcements](#youtube-announcements)
 - [Owner tools and data files](#owner-tools-and-data-files)
@@ -31,6 +33,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/split bottle`, `/split samples` | Everyone | Start a split with a bottle split (fixed pieces) or sample bottle (pick a size); hosts run them again in the thread to add more bottles |
 | `/bday set`, `remove`, `upcoming` | Everyone | Record your birthday and see upcoming ones |
 | `/review bottle`, `/review mine` | Everyone | Review a bottle (score and tasting notes) for the review sheet and website, and see yours |
+| `/nominate member:@x` | Everyone | Nominate a member who goes above and beyond for the Spirited Spotlight |
 | `/suggest` | Everyone | Send a correction or new info to the bot owner |
 | `/ytalerts list` | Everyone | See which YouTube channels are announced |
 | `/raffle …` | Raffle hosts | Open, draw, close and manage a raffle |
@@ -39,6 +42,7 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/raffle-admin …` | Administrators | Private raffle controls: odds, quiet adds, removals and blocks |
 | `/bday-admin …` | Manage Server | Birthday channel, time and member birthdays |
 | `/review-admin` | Manage Server | Named reviewers with their own columns, and the review queue channel. Mods (Manage Messages) approve reviews with buttons. |
+| `/nominate-admin` | Manage Server | Read nominations, announce the Spirited Spotlight, and choose the announcement channel and who gets nomination alerts |
 | `/reload-data`, `/ytalerts add/remove/check`, `/value-debug` | Bot owner | Data reloads, YouTube channels, BourbonValues troubleshooting |
 
 **Hosts** are whoever started the raffle or split, the person who started the thread, and anyone with Manage Messages. **Bot owner** is the account in `OWNER_ID`.
@@ -52,6 +56,7 @@ You can change who can use any command under **Server Settings → Integrations 
 - **`/lookup` and `/ref`:** only you see the answer. The channel sees a one-line note of what you looked up, so others can run it too. Add `share:True` to post the full answer for everyone.
 - **`/value`:** posts for everyone unless you add `private:True`.
 - **Reviews:** your review form and `/review mine` are private. Approved reviews show on the review sheet and website with your server name, or as "Discord member" if you chose `show_name:False`.
+- **Nominations:** only the admins see nominations. If someone is announced, the announcement credits nominators who chose to be named; the rest show as "a fellow member".
 - **Splits:** the card and claim lines are public. Totals, payment links and "I've paid" notices go only to the member and the host, by private reply and DM.
 - **"Not found" messages, pick-lists, receipts and admin replies** are always private.
 - **Private replies disappear when Discord reloads.** Run the command again to see them.
@@ -410,6 +415,47 @@ These need Manage Server by default.
 
 ---
 
+## Nominations: `/nominate`
+
+In Spirited Reviews, members can nominate someone who goes above and beyond for the community. Admins read the nominations, pick who gets the **Spirited Spotlight**, and the bot announces it in the chat with fanfare. It also hands the admin a ready-to-paste post for Patreon.
+
+### Nominating someone (everyone)
+
+| Command | What it does |
+| --- | --- |
+| `/nominate member:@x [show_name]` | A form opens for why they deserve the spotlight (10 to 1,000 characters). `show_name` (default yes) says whether you're credited by name if they're announced. With `show_name:False` you show as "a fellow member". Only you see the confirmation. |
+
+- Nominating the same person again updates your reason, until they're announced.
+- You can't nominate yourself or a bot, and you can make up to 5 new nominations a day.
+- Only the admins see nominations. If your nominee is announced, you get a DM with a link.
+
+### Reading nominations and announcing (admins): `/nominate-admin`
+
+Each nomination is sent as a DM to the people on the alert list (the bot owner until someone changes it), with **🎉 Announce** and **✖️ Dismiss** buttons. Pressing Announce opens the announcement form right there.
+
+| Command | What it does |
+| --- | --- |
+| `/nominate-admin list [past]` | Only you see it. Everyone with open nominations, most nominated first, with nomination numbers. Also shows the announcement channel and who gets alerts. `past:True` includes dismissed and announced ones. |
+| `/nominate-admin view member:@x [past]` | Each of their nominations in full: who nominated them, whether that person wants credit, the date and the reason. Has an Announce button. |
+| `/nominate-admin announce member:@x [quotes]` | Opens a form for the **headline** (default "🏆 Spirited Spotlight 🏆") and **your message**. You then see a private **preview** with **🎉 Post it** and **Cancel**. `quotes:False` leaves out what nominators wrote. You can announce someone with no nominations too. |
+| `/nominate-admin dismiss nomination:<pick> [note]` | Take a nomination off the list. Pick it from the list as you type. Nobody is told. |
+| `/nominate-admin channel [channel]` | Where announcements post (default: the channel you run it in). Until it's set, an announcement posts in the channel you announce from, and announcing from a DM asks you to set one first. |
+| `/nominate-admin alerts [member:@x] [on]` | Add someone to (or with `on:False`, remove them from) the alert list. Leave out `member` to change your own. |
+| `/nominate-admin history` | Past announcements with links. |
+| `/nominate-admin patreon [member:@x]` | The Patreon post for the latest announcement (or that member's) again, to copy. |
+
+### The announcement
+
+- **The card** has the headline, the member (pinged, with their profile picture), your message, up to 5 nominations under "What the community said", who nominated them, and a line inviting everyone to `/nominate`. The bot adds 🎉 🏆 🥃 reactions.
+- **Only the winner is pinged.** Nominators are named but not pinged; those who chose `show_name:False` are counted as fellow members.
+- **DMs:** the winner gets a congratulations DM, and everyone whose nomination was included gets one too. Their nominations are marked announced, so they leave the open list. The member can be nominated again later.
+
+### Patreon
+
+Patreon doesn't let bots publish posts, so the last step is copy and paste. After posting, the bot DMs you the Patreon post: a title, then the text (with names instead of Discord mentions), and an **Open Patreon** button. Paste them into a new post. If your DMs are closed, run `/nominate-admin patreon` to see it in the channel, visible only to you. The button goes to `PATREON_URL` (default `https://www.patreon.com/cw/SpiritedReviews`).
+
+---
+
 ## Suggestions: `/suggest`
 
 ### `/suggest action:<type>`
@@ -495,6 +541,8 @@ Not in the member guides on purpose. A split can show up in a second server the 
 | `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere) |
 | `SPLIT_CHANNEL_IDS` | No | Channels or categories where splits can be started, comma-separated (empty means anywhere). Threads count as their parent channel. |
 | `REVIEW_GUILD_IDS` | No | Servers where `/review` and `/review-admin` show up, comma-separated (default: Spirited Reviews only) |
+| `NOMINATE_GUILD_IDS` | No | Servers where `/nominate` and `/nominate-admin` show up, comma-separated (default: Spirited Reviews only) |
+| `PATREON_URL` | No | Where the Patreon button in the nomination DM goes (default `https://www.patreon.com/cw/SpiritedReviews`) |
 | `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | For `/review` approvals | The Google service account key, as a path inside the container (default `/app/secrets/google-service-account.json`). See Reviews: Google Sheets setup. |
 | `REVIEW_SHEET_ID`, `REVIEW_COMMUNITY_TAB`, `REVIEW_EMBARGO_DAYS` | No | The review sheet (default: the website's), its community tab (default `Community reviews`), and how many days recent unscored rows stay out of `/review`'s list (default 2; scored rows are always listed) |
