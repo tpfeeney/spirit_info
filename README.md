@@ -1,12 +1,11 @@
 # SpiritInfo
 
-A Discord bot for the Spirited Reviews community. It looks up whiskey reference data (Rare Character and NBC codes, mashbills, brands, acronyms, distilleries and DSP numbers), shows bottle values, runs raffles and bottle splits, announces birthdays and new YouTube uploads, and keeps the server's reference topics.
+A Discord bot for the Spirited Reviews community. It looks up whiskey reference data (Rare Character and NBC codes, mashbills, brands, acronyms, distilleries and DSP numbers), runs raffles and bottle splits, announces birthdays and new YouTube uploads, and keeps the server's reference topics.
 
 - [Quick reference](#quick-reference)
 - [Who sees what](#who-sees-what)
 - [Lookups: /lookup and /dsp](#lookups)
 - [Reference topics: /ref](#reference-topics-ref)
-- [Bottle values: /value](#bottle-values-value)
 - [Raffles](#raffles)
 - [Bottle and sample splits](#bottle-and-sample-splits)
 - [Birthdays](#birthdays)
@@ -28,7 +27,6 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/lookup` | Everyone | Look up an RC or NBC code, mashbill, brand, acronym, distillery or DSP number |
 | `/dsp` | Everyone | Browse distilleries by state and city |
 | `/ref` | Everyone | Reference topics: batches, BTAC releases, barrel codes, mashbill guides |
-| `/value`, `/value-search` | Everyone | Bottle values from BourbonValues.com |
 | `/enter`, `/leave`, `/entries` | Everyone | Join, leave or check a raffle |
 | `/split bottle`, `/split samples` | Everyone | Start a split with a bottle split (fixed pieces) or sample bottle (pick a size); hosts run them again in the thread to add more bottles |
 | `/bday set`, `remove`, `upcoming` | Everyone | Record your birthday and see upcoming ones |
@@ -41,9 +39,9 @@ A Discord bot for the Spirited Reviews community. It looks up whiskey reference 
 | `/ref-edit`, `/ref-add`, `/ref-remove` | Manage Messages | Edit the reference topics |
 | `/raffle-admin …` | Administrators | Private raffle controls: odds, quiet adds, removals and blocks |
 | `/bday-admin …` | Manage Server | Birthday channel, time and member birthdays |
-| `/review-admin` | Manage Server | Named reviewers with their own columns, and the review queue channel. Mods (Manage Messages) approve reviews with buttons. |
+| `/review-admin` | Manage Server | Named reviewers with their own columns, the review queue channel, and linking reviews of typed-in bottles to the right bottle. Mods (Manage Messages) approve reviews with buttons. |
 | `/nominate-admin` | Manage Server | Read nominations, announce the Spirited Spotlight, and choose the announcement channel and who gets nomination alerts |
-| `/reload-data`, `/ytalerts add/remove/check`, `/value-debug` | Bot owner | Data reloads, YouTube channels, BourbonValues troubleshooting |
+| `/reload-data`, `/ytalerts add/remove/check` | Bot owner | Data reloads, YouTube channels |
 
 **Hosts** are whoever started the raffle or split, the person who started the thread, and anyone with Manage Messages. **Bot owner** is the account in `OWNER_ID`.
 
@@ -54,7 +52,6 @@ You can change who can use any command under **Server Settings → Integrations 
 ## Who sees what
 
 - **`/lookup` and `/ref`:** only you see the answer. The channel sees a one-line note of what you looked up, so others can run it too. Add `share:True` to post the full answer for everyone.
-- **`/value`:** posts for everyone unless you add `private:True`.
 - **Reviews:** your review form and `/review mine` are private. Approved reviews show on the review sheet and website with your server name, or as "Discord member" if you chose `show_name:False`.
 - **Nominations:** only the admins see nominations. If someone is announced, the announcement credits nominators who chose to be named; the rest show as "a fellow member".
 - **Splits:** the card and claim lines are public. Totals, payment links and "I've paid" notices go only to the member and the host, by private reply and DM.
@@ -123,16 +120,6 @@ Topics change over time; `/ref list` always shows what's current.
 - **`monospace:True`** shows a topic in a fixed-width font, for lined-up columns.
 
 Topics live in `tags/tags.json`. You can also edit that file directly; the bot picks up changes on its own. Every save from Discord keeps the previous version in `tags/backups/` (the last 30).
-
----
-
-## Bottle values: `/value`
-
-- **`/value bottle:<name> [private]`** looks the bottle up on BourbonValues.com and posts a screenshot of the closest matches. Suggestions appear as you type, and shorthand works (`wlw`). When there are more matches than fit, a dropdown lets you pick one exact bottle. You can run it once every 20 seconds.
-- **`/value-search query:<text> [private]`** privately lists matching bottle names, then lets you pick one to look up.
-- **`/value-debug [bottle] [build_name_list]`** (bot owner only) shows what the lookup sees, for when the site changes.
-
-If `BV_CHANNEL_IDS` is set, these commands only work in those channels. Custom shorthand goes in `data/bv_aliases.json`.
 
 ---
 
@@ -382,7 +369,7 @@ Members can review bottles from Discord (in the Spirited Reviews server only), a
 | `/review mine` | Only you see it. Your reviews and whether each is waiting, approved or not approved. |
 
 - **Which bottles:** the list has every bottle on the review sheet that the crew or a guest has scored, including ones the website hasn't published yet. Planned bottles nobody has scored yet aren't listed. The list refreshes from the sheet every 10 minutes, so new bottles show up on their own; no rebuild needed. Community reviews of a bottle the website hasn't published yet show on the site once it's published.
-- **A bottle that isn't listed:** pick **➕ Not listed** to review it anyway (community reviews only). It's saved, but only shows on the website once the crew reviews that bottle.
+- **A bottle that isn't listed:** pick **➕ Not listed** to review it anyway (community reviews only). A mod can link it to the right bottle on the sheet; it only shows on the website once it's on a bottle the crew has reviewed.
 - **Your name:** the website shows your server name with your review. Add `show_name:False` to show "Discord member" instead.
 - **Changing a review:** review the same bottle again. The form opens with your earlier review filled in, and once the new one is approved it replaces the old one.
 - **What happens next:** you get a DM when a mod approves your review (or doesn't, with their reason). The website picks up approved reviews at its next update, twice a day.
@@ -396,6 +383,8 @@ Reviews waiting for approval are posted in the **review queue channel** with **�
 - **Approve** adds the review to the sheet and DMs the member.
 - **Reject** asks for an optional reason, which is sent to the member.
 - If the same member sends a newer review of the same bottle before it's approved, the older one is marked as replaced.
+- **🔗 Link to a bottle** shows on reviews of a typed-in bottle (one the member didn't pick from the list). It suggests the bottles on the sheet that look closest to what they typed, with a **🔎 Search** button if none of them is right. Picking one moves the review onto that bottle, and the queue post updates. Approve it afterwards as usual.
+- **Already approved?** Use `/review-admin link` (below): it fixes the review's row on the Community reviews tab too, and the member gets a DM. `/review-admin unlinked` lists every typed-in review that still needs linking.
 - Reviews from **trusted** named reviewers skip the queue; a copy is still posted there so mods can see them.
 
 ### Named reviewers (admins): `/review-admin`
@@ -409,6 +398,8 @@ These need Manage Server by default.
 | `/review-admin list` | Named reviewers, reviews waiting for approval (with links), the queue channel, who gets DM alerts, and whether the Google Sheet is connected. |
 | `/review-admin alerts on:True/False` | Get (or stop getting) a DM for each new community review, with Approve and Reject buttons in the message. The bot owner gets them until they turn them off. |
 | `/review-admin queue-channel` | Run it in the channel where reviews should wait for approval: a mods-only channel. Until it's set, they go to the bot owner's DMs. |
+| `/review-admin unlinked` | Reviews of typed-in bottles that aren't on a bottle from the sheet yet, waiting or approved, with the closest bottle on the sheet for each. Approved ones don't show on the website until they're linked. |
+| `/review-admin link review:<pick> bottle:<pick>` | Link a review to a bottle on the sheet. Pick the review (typed-in ones are listed first) and the bottle as you type. For a waiting review, approving it then adds it on that bottle. For an approved community review, its row on the Community reviews tab gets the new brand and name, and the member gets a DM. If the member already has an approved review of that bottle, it says so and changes nothing. |
 
 - **Column names:** lowercase letters, numbers and underscores, like `boggzilla` or `spirit_sam`. Names the sheet already uses for something else (like `name`, `price` or `rye`) aren't allowed. You can pick an existing guest's column, like `josh`, to let that person add their own scores.
 - **Named reviewers must pick a bottle from the list**, because their score goes on that bottle's row of the main sheet. Reviewing the same bottle again replaces their score there.
@@ -435,8 +426,8 @@ Each nomination is sent as a DM to the people on the alert list (the bot owner u
 
 | Command | What it does |
 | --- | --- |
-| `/nominate-admin list [past]` | Only you see it. Everyone with open nominations, most nominated first, with nomination numbers. Also shows the announcement channel and who gets alerts. `past:True` includes dismissed and announced ones. |
-| `/nominate-admin view member:@x [past]` | Each of their nominations in full: who nominated them, whether that person wants credit, the date and the reason. Has an Announce button. |
+| `/nominate-admin list [past]` | Only you see it. Everyone with open nominations, with how many each has and the latest date. Buttons sort the list by **Name**, **Date** (latest nomination) or **Most nominated**; press the same one again to reverse it. Pick someone from the menu to open their nominations in full. Also shows the announcement channel and who gets alerts. `past:True` includes dismissed and announced ones. |
+| `/nominate-admin view member:@x [past]` | Goes straight to one person: how many nominations they have, everyone who nominated them, and for each one the date, the whole reason and whether that person wants credit. Has an Announce button, and a button to the full list. |
 | `/nominate-admin announce member:@x [quotes]` | Opens a form for the **headline** (default "🏆 Spirited Spotlight 🏆") and **your message**. You then see a private **preview** with **🎉 Post it** and **Cancel**. `quotes:False` leaves out what nominators wrote. You can announce someone with no nominations too. |
 | `/nominate-admin dismiss nomination:<pick> [note]` | Take a nomination off the list. Pick it from the list as you type. Nobody is told. |
 | `/nominate-admin channel [channel]` | Where announcements post (default: the channel you run it in). Until it's set, an announcement posts in the channel you announce from, and announcing from a DM asks you to set one first. |
@@ -500,10 +491,9 @@ Re-reads the JSON files in `data/` and reports counts. If a file is missing or b
 | `data/acronyms.json` | Acronyms, with aliases and notes | By hand, then `/reload-data` |
 | `data/dsp.json` | Every TTB distilled spirits permit | `python3 update_dsp.py` (TTB updates weekly) |
 | `data/dsp_numbers.json` | Known DSP numbers | Learned daily from new label approvals by the TTB scraper; edit by hand anytime |
-| `data/bv_aliases.json` | Shorthand for `/value` | By hand |
 | `tags/tags.json` | `/ref` topics | `/ref-edit` in Discord, or by hand |
 
-The bot keeps its own state (raffles, splits, birthdays, watched YouTube channels and the BourbonValues login) in the `spirit_state` Docker volume, which survives rebuilds.
+The bot keeps its own state (raffles, splits, birthdays and watched YouTube channels) in the `spirit_state` Docker volume, which survives rebuilds.
 
 ### Sharing a split with another server: `/split-mirror` (admins)
 
@@ -537,8 +527,6 @@ Not in the member guides on purpose. A split can show up in a second server the 
 | `GUILD_ID` | Recommended | Your server's ID. Commands register in that server only, so changes appear instantly. For more than one server, separate the IDs with commas. Servers not listed get no commands. |
 | `REVIEW_CHANNEL_ID` | No | A channel that also receives each suggestion |
 | `YOUTUBE_ALLOWED_CHANNEL_IDS` | No | Comma-separated channels that YouTube announcements may post in |
-| `BV_USERNAME`, `BV_PASSWORD` | For `/value` | The BourbonValues.com login |
-| `BV_CHANNEL_IDS` | No | Channels where `/value` works (empty means anywhere) |
 | `SPLIT_CHANNEL_IDS` | No | Channels or categories where splits can be started, comma-separated (empty means anywhere). Threads count as their parent channel. |
 | `REVIEW_GUILD_IDS` | No | Servers where `/review` and `/review-admin` show up, comma-separated (default: Spirited Reviews only) |
 | `NOMINATE_GUILD_IDS` | No | Servers where `/nominate` and `/nominate-admin` show up, comma-separated (default: Spirited Reviews only) |
@@ -546,8 +534,6 @@ Not in the member guides on purpose. A split can show up in a second server the 
 | `GUIDE_URL` | No | Where `/help`'s guide buttons point (default https://getspiritedreviews.com/spiritbot.html) |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | For `/review` approvals | The Google service account key, as a path inside the container (default `/app/secrets/google-service-account.json`). See Reviews: Google Sheets setup. |
 | `REVIEW_SHEET_ID`, `REVIEW_COMMUNITY_TAB`, `REVIEW_EMBARGO_DAYS` | No | The review sheet (default: the website's), its community tab (default `Community reviews`), and how many days recent unscored rows stay out of `/review`'s list (default 2; scored rows are always listed) |
-| `BV_MAX_CARDS` | No | Bottles per `/value` screenshot (default 8) |
-| `BV_NAME_LIST_UTC_HOURS`, `BV_BUILD_NAME_LIST` | No | When the bot re-reads the full BourbonValues name list (default 9, 17 and 1 UTC) |
 
 ### Reviews: Google Sheets setup
 
@@ -604,4 +590,3 @@ The bot is offline for about 30 seconds during a rebuild. Raffles, splits and bi
 - **A member says they didn't get a split DM:** their DMs from server members are probably off (Server name → Privacy Settings → Direct Messages). They can use the buttons on the split card instead, and `/split remind` tells you who couldn't be reached.
 - **A split card still shows a Leave button:** it's from before the update. It goes away the next time the card changes, and pressing it just says to ask the host.
 - **Lots of `TimeoutError` lines in the log:** the computer lost its internet connection. The bot keeps retrying and reconnects on its own.
-- **`/value` stops working after a site change:** run `/value-debug` and adjust the `BV_*_SELECTOR` settings in `.env`.
